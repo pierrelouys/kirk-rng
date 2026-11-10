@@ -1,0 +1,13 @@
+*.o
+*.elf
+*.prx
+EBOOT.PBP
+*.SFO
+.tools/
+dist/
+third_party/
+build.log
+*.map
+*.BIN
+*.LOG
+EBOOT-*.PBP
