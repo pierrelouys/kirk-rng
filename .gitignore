@@ -1,13 +1,4 @@
-*.o
-*.elf
-*.prx
-EBOOT.PBP
-*.SFO
-.tools/
+build-psplink/
+build-standalone/
+build/
 dist/
-third_party/
-build.log
-*.map
-*.BIN
-*.LOG
-EBOOT-*.PBP
