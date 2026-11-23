@@ -10,7 +10,8 @@
 
 This document is the result of reading the KIRK mask-ROM binary
 (`kirk.bin`) directly — as opposed to only reading the
-[PSPDev wiki's KIRK page](https://pspdev.github.io) — and cross-checking
+[PSDev wiki's KIRK
+page](https://www.psdevwiki.com/psp/Kirk) — and cross-checking
 that reading against an independent, public reverse-engineering effort
 (ProximaV's `kirk` IDA Pro processor module). It supersedes the wiki on
 the specific points below; everything else on the wiki (the elliptic
