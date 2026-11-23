@@ -9,15 +9,15 @@
   license when using, reproducing, or adapting it.
 -->
 
-# PSP KIRK TRNG (PSPLink / standalone)
+# PSP KIRK TRNG
 
 A one-shot, then bulk, hardware RNG smoke test for the PSP's **KIRK**
 crypto coprocessor: a tiny kernel PRX (`kcall.prx`) exposing
 `kirk_trng_once()` / `kirk_trng_bulk()`, plus a user-mode app and an
 offline statistical analyzer.
 
-The project started from one question on the [PSPDev wiki's KIRK
-page](https://pspdev.github.io) (or your local mirror of it): command
+The project started from one question on the [PSDev wiki's KIRK
+page](https://www.psdevwiki.com/psp/Kirk): command
 `0x0E` is documented as "Pseudo Random Number Generation", and a few
 sections away, command `0x0F` is documented as seeding that generator
 with help from "a true random number generator". That raised the two
@@ -29,7 +29,7 @@ questions this project set out to answer:
 Short answer, worked out below: **no, it is not a TRNG you can draw
 from directly** — it's a TRNG-*seeded* deterministic generator, and the
 raw entropy never leaves KIRK through any host-visible path we've found.
-See **[`docs/KIRK-RNG-NOTES.md`](docs/KIRK-RNG-NOTES.md)** for the full
+See **[`KIRK-RNG-NOTES.md`](KIRK-RNG-NOTES.md)** for the full
 write-up, the evidence behind it, and what's still open. This README
 stays focused on using the code; that file is the actual "what did we
 learn" document.
@@ -49,7 +49,7 @@ learn" document.
 - `scripts/wsl-usb.sh`, `scripts/attach-psp-wsl.ps1` — usbipd-win/PowerShell
   USB handoff for WSL2.
 - `build-samples.sh` — clean-build both variants without launching.
-- `docs/KIRK-RNG-NOTES.md` — **what KIRK command `0x0F` actually does**,
+- `KIRK-RNG-NOTES.md` — **what KIRK command `0x0F` actually does**,
   how confident we are in each part of that picture, and what remains
   unknown. Start there before changing the app's RNG strategy.
 
@@ -106,7 +106,7 @@ draw `count` times **with the same zeroed input every time** and stores
 every raw 28-byte response. It returns the number of draws completed,
 or `-0x7109` if the first draw fails. "Same zeroed input every time"
 matters for interpreting the results — see
-[`docs/KIRK-RNG-NOTES.md`](docs/KIRK-RNG-NOTES.md#what-the-current-app-actually-exercises).
+[`KIRK-RNG-NOTES.md`](KIRK-RNG-NOTES.md#what-the-current-app-actually-exercises).
 
 App init codes: `-3` could not write `kcall.prx`, `-4` could not
 load/start it.
@@ -139,7 +139,7 @@ known-good and known-bad data (`urandom`, `biased`, `lcg`, `repeat`) to
 sanity-check the analyzer itself.
 
 **Why passing these tests doesn't settle the project's core question:**
-see [`docs/KIRK-RNG-NOTES.md`](docs/KIRK-RNG-NOTES.md#why-statistical-testing-cant-settle-this-alone).
+see [`KIRK-RNG-NOTES.md`](KIRK-RNG-NOTES.md#why-statistical-testing-cant-settle-this-alone).
 In short: a SHA-1-conditioned sample of genuine noise and a SHA-1-based
 deterministic generator produce output that looks identical to these
 tests. They can only catch *failures* (bias, repetition, stuck state),
@@ -154,12 +154,12 @@ stub headers were done, plus `bash -n` on the shell scripts; the analyzer
 was validated on synthetic good and bad data. Build and test with your
 own PSPDEV/PSPLink setup.
 
-The documentation rewrite (this file and `docs/KIRK-RNG-NOTES.md`)
+The documentation rewrite (this file and `KIRK-RNG-NOTES.md`)
 reflects a from-scratch look at the KIRK ROM itself, done after the app
 was already passing its statistical tests on real hardware — the point
 being that passing those tests is a floor, not an answer to "is this a
 TRNG". The app's logic is unchanged by this rewrite; that's planned as a
-later pass once the findings in `docs/KIRK-RNG-NOTES.md` are acted on
+later pass once the findings in `KIRK-RNG-NOTES.md` are acted on
 (fixed-counter probing in particular, see that doc's "Possible next
 steps").
 
