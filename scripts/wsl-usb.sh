@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # WSL2 helper: make the PSP (USB 054c:01c9) visible inside WSL via usbipd-win.
-# Sourced by test-psplink.sh. Needs die/say/warn and SCRIPT_DIR to be defined.
+# Sourced by build.sh. Needs die/say/warn and SCRIPT_DIR to be defined.
 is_wsl() {
     [[ -r /proc/sys/kernel/osrelease ]] && grep -qiE 'microsoft|wsl' /proc/sys/kernel/osrelease
 }

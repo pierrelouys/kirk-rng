@@ -16,18 +16,11 @@
 #include <psputilsforkernel.h>
 #include <pspmodulemgr.h>
 #include <psploadcore.h>
-#include <psptypes.h>
-#include <stddef.h>
-
 
 PSP_MODULE_INFO("kcall", 0x1006, 1, 1);
 PSP_NO_CREATE_MAIN_THREAD();
 
 int module_start(SceSize args, void *argp) {
-  return 0;
-}
-
-int module_stop() {
   return 0;
 }
 
@@ -142,6 +135,24 @@ static int kirk_resolve_buffer_copy(KirkBufferCopyFn *function_out)
   return 0;
 }
 
+static void kirk_clear_io(void)
+{
+  unsigned int i;
+  for (i = 0; i < KIRK_IO_SIZE; ++i) g_kirk_io[i] = 0;
+}
+
+/* One KIRK command 0x0F draw with a zeroed input; result left in g_kirk_io. */
+static int kirk_draw(KirkBufferCopyFn kirk_function)
+{
+  int rc;
+  kirk_clear_io();
+  sceKernelDcacheWritebackInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
+  rc = kirk_function(g_kirk_io, KIRK_IO_SIZE,
+                     g_kirk_io, KIRK_IO_SIZE, KIRK_SEED_COMMAND);
+  sceKernelDcacheInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
+  return rc;
+}
+
 /*
  * User-callable syscall export.  It performs exactly one KIRK command 0x0F
  * and returns the 20 conditioned TRNG bytes.  There is intentionally no
@@ -170,14 +181,7 @@ int kirk_trng_once(unsigned char *user_output)
   rc = kirk_resolve_buffer_copy(&kirk_function);
   if (rc != 0) goto done;
 
-  for (i = 0; i < KIRK_IO_SIZE; ++i) g_kirk_io[i] = 0;
-  sceKernelDcacheWritebackInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
-
-  /* One and only one hardware TRNG command. */
-  rc = kirk_function(g_kirk_io, KIRK_IO_SIZE,
-                     g_kirk_io, KIRK_IO_SIZE, KIRK_SEED_COMMAND);
-
-  sceKernelDcacheInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
+  rc = kirk_draw(kirk_function);
   if (rc != 0) goto clear_and_done;
 
   for (i = 0; i < KIRK_COUNTER_SIZE; ++i) {
@@ -202,12 +206,11 @@ int kirk_trng_once(unsigned char *user_output)
   rc = 0;
 
 clear_and_done:
-  for (i = 0; i < KIRK_IO_SIZE; ++i) g_kirk_io[i] = 0;
+  kirk_clear_io();
 done:
   pspSdkSetK1(old_k1);
   return rc;
 }
-
 
 /*
  * Statistical-test collector (user-callable syscall export).
@@ -244,13 +247,7 @@ int kirk_trng_bulk(unsigned char *user_output, unsigned int count)
   if (rc != 0) goto done;
 
   for (n = 0; n < count; ++n) {
-    for (i = 0; i < KIRK_IO_SIZE; ++i) g_kirk_io[i] = 0;
-    sceKernelDcacheWritebackInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
-
-    rc = kirk_function(g_kirk_io, KIRK_IO_SIZE,
-                       g_kirk_io, KIRK_IO_SIZE, KIRK_SEED_COMMAND);
-
-    sceKernelDcacheInvalidateRange(g_kirk_io, sizeof(g_kirk_io));
+    rc = kirk_draw(kirk_function);
     if (rc != 0) break;
 
     for (i = 0; i < KIRK_IO_SIZE; ++i) {
@@ -258,7 +255,7 @@ int kirk_trng_bulk(unsigned char *user_output, unsigned int count)
     }
   }
 
-  for (i = 0; i < KIRK_IO_SIZE; ++i) g_kirk_io[i] = 0;
+  kirk_clear_io();
 
   if (n > 0) {
     rc = (int)n;

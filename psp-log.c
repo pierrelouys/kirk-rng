@@ -3,7 +3,6 @@
 #include <pspiofilemgr.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <string.h>
 
 static SceUID g_psp_log_fd = -1;
 
@@ -73,8 +72,4 @@ void pspLogClose(void) {
     sceIoClose(g_psp_log_fd);
     g_psp_log_fd = -1;
   }
-}
-
-int pspLogIsOpen(void) {
-  return g_psp_log_fd >= 0;
 }

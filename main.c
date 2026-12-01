@@ -17,14 +17,9 @@
 #include <string.h>
 #include "psp-log.h"
 #include "kcall-loader.h"
-#include "kirk-trng.h"  /* Separate uniquely-guarded KIRK API declaration. */
+#include "kernel/kcall.h"
 
-#if defined(KIRK_PSPLINK_HOST0)
-  #define APP_DIR "host0:/"
-#else
-  /* PSP sets the standalone application's CWD to its EBOOT.PBP folder. */
-  #define APP_DIR "./"
-#endif
+#define APP_DIR "./"
 #define APP_LOG_PATH APP_DIR "kirk-trng.log"
 
 /* ---- test parameters (override with -D at compile time) ---------------- */
@@ -45,7 +40,7 @@ PSP_MAIN_THREAD_ATTR(PSP_THREAD_ATTR_VFPU | PSP_THREAD_ATTR_USER);
 
 static unsigned char g_chunk[KIRK_CHUNK * KIRK_REC];
 
-void exiting() {
+static void exiting() {
   pspLogWrite("APP: exiting; closing runtime log");
   pspDebugScreenPrintf("exiting...\n");
   sceKernelDelayThread(3000000);

@@ -1,4 +1,11 @@
+*.o
+*.elf
+*.prx
+EBOOT.PBP
+PARAM.SFO
+kcall.S
+kcall_prx.h
+kernel/exports.c
+.variant-*
+KIRK_RNG/
 build-psplink/
-build-standalone/
-build/
-dist/
