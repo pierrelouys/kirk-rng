@@ -8,4 +8,5 @@ kcall_prx.h
 kernel/exports.c
 .variant-*
 KIRK_RNG/
+KIRK_RNG_*/
 build-psplink/

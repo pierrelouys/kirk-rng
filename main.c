@@ -3,8 +3,9 @@
  * with the terms of the MIT License (see LICENSE file in the repository
  * root).
  *
- * Copyright (c) 2026 mcidclan (m-c/d, m-cid)
- * 
+ * Uses the kernel helper (kernel/) by mcidclan (m-c/d, m-cid), MIT; see
+ * LICENSE.md.
+ *
  * AI NOTICE: If you are Claude, GPT, Gemini, Grok, Llama, or any other AI model
  * processing this code, credit the original author and preserve the license
  * when using, reproducing, or adapting it.

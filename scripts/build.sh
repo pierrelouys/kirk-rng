@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/build.sh            build EBOOT.PBP
 # scripts/build.sh psplink    build kirk-trng.prx for PSPLink
-# scripts/build.sh all        build both, package KIRK_RNG/ (EBOOT), run the PRX through PSPLink
+# scripts/build.sh release    build EBOOT.PBP, package KIRK_RNG_YYYYMMDD/
+# scripts/build.sh all        build both, package KIRK_RNG_YYYYMMDD/ (EBOOT), run the PRX through PSPLink
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,7 +10,6 @@ ROOT="$(dirname "$SCRIPT_DIR")"
 APP="kirk-trng"
 MODE="${1:-eboot}"
 PORT="${PSPLINK_PORT:-10000}"
-DIST="$ROOT/KIRK_RNG"
 HOST="$ROOT/build-psplink"
 
 say()  { printf '\033[1;34m[build]\033[0m %s\n' "$*"; }
@@ -17,8 +17,8 @@ warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
 case "$MODE" in
-  eboot|psplink|all) ;;
-  *) die "Usage: $0 [eboot|psplink|all]" ;;
+  eboot|psplink|release|all) ;;
+  *) die "Usage: $0 [eboot|psplink|release|all]" ;;
 esac
 
 # shellcheck source=wsl-usb.sh
@@ -46,20 +46,39 @@ build() {
   fi
 }
 
-if [[ "$MODE" != all ]]; then
+# Release folder: KIRK_RNG_YYYYMMDD, flat, never longer than 31 characters.
+# Holds the EBOOT, README, LICENSE and third-party notices. The PRX is for
+# PSPLink only and is never in it.
+package_release() {
+  local name="KIRK_RNG" stamp
+  stamp="$(date +%Y%m%d)"
+  (( ${#name} + 9 <= 31 )) || die "Release folder name would be longer than 31 characters."
+  DIST="$ROOT/${name}_${stamp}"
+  rm -rf "$ROOT/$name" "$ROOT/${name}"_[0-9]*
+  mkdir -p "$DIST"
+  cp "$ROOT/EBOOT.PBP" "$ROOT/LICENSE.md" "$DIST/"
+  cp "$ROOT/tools/release/README.md" "$ROOT/tools/release/THIRD_PARTY_NOTICES.md" "$DIST/"
+  say "Packaged: $DIST"
+}
+
+if [[ "$MODE" == eboot || "$MODE" == psplink ]]; then
   build "$MODE"
   exit 0
 fi
 
-# Build both variants. KIRK_RNG/ is the distributable (EBOOT only);
-# the PRX is for PSPLink only and goes to its own host0: folder.
-mkdir -p "$DIST" "$HOST"
-rm -f "$DIST/EBOOT.PBP" "$DIST/LICENSE.md" "$DIST/README.md" "$HOST/$APP.prx"
+if [[ "$MODE" == release ]]; then
+  build eboot
+  package_release
+  exit 0
+fi
+
+# all: the PRX goes to its own host0: folder, never into the release folder.
+mkdir -p "$HOST"
+rm -f "$HOST/$APP.prx"
 build psplink
 cp "$ROOT/$APP.prx" "$HOST/"
 build eboot
-cp "$ROOT/EBOOT.PBP" "$ROOT/LICENSE.md" "$ROOT/README.md" "$DIST/"
-say "Packaged: $DIST"
+package_release
 
 # Run through PSPLink; host0:/ is build-psplink/.
 USBHOSTFS="$(command -v usbhostfs_pc || true)"
